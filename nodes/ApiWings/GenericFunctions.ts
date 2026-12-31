@@ -1,6 +1,8 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
+import { NodeOperationError } from "n8n-workflow";
 import type {
   IDataObject,
+  INode,
   IExecuteFunctions,
   IHookFunctions,
   IHttpRequestMethods,
@@ -51,15 +53,15 @@ export interface PostInput {
 }
 
 /** The body of POST /v1/posts (and /v1/posts/validate) from the node's fields */
-export function buildPostBody(i: PostInput): IDataObject {
-  if (!i.targets.length) throw new Error("Add at least one network under Networks");
+export function buildPostBody(node: INode, i: PostInput): IDataObject {
+  if (!i.targets.length) throw new NodeOperationError(node, "Add at least one network under Networks");
   const platforms = i.targets.map((t) => {
     let options: IDataObject | undefined;
     if (typeof t.options === "string" && t.options.trim()) {
       try {
         options = JSON.parse(t.options) as IDataObject;
       } catch {
-        throw new Error(`The options of ${t.platform} are not valid JSON`);
+        throw new NodeOperationError(node, `The options of ${t.platform} are not valid JSON`);
       }
     } else if (t.options && typeof t.options === "object") {
       options = t.options;

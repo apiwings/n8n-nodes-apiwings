@@ -4,7 +4,7 @@ import type { IAuthenticateGeneric, ICredentialTestRequest, ICredentialType, Ico
 export class ApiWingsApi implements ICredentialType {
   name = "apiWingsApi";
   displayName = "APIWings API";
-  icon: Icon = "file:../nodes/ApiWings/apiwings.svg";
+  icon: Icon = { light: "file:../nodes/ApiWings/apiwings.svg", dark: "file:../nodes/ApiWings/apiwings.svg" };
   documentationUrl = "https://apiwings.com/docs/n8n";
   properties: INodeProperties[] = [
     {
