@@ -47,7 +47,7 @@ export class ApiWings implements INodeType {
   description: INodeTypeDescription = {
     displayName: "APIWings",
     name: "apiWings",
-    icon: "file:apiwings.svg",
+    icon: { light: "file:apiwings.svg", dark: "file:apiwings.svg" },
     group: ["output"],
     version: 1,
     subtitle: '={{$parameter["operation"] + ": " + $parameter["resource"]}}',
@@ -129,7 +129,7 @@ export class ApiWings implements INodeType {
         options: [
           { name: "Disconnect", value: "disconnect", action: "Disconnect an account", description: "Destroy its tokens; sends account.disconnected" },
           { name: "Get Limits", value: "getLimits", action: "Get the posting limits of an account", description: "How many posts it can still publish today" },
-          { name: "Get Many", value: "getAll", action: "Get the accounts of a profile" },
+          { name: "Get Many", value: "getAll", action: "Get many accounts", description: "The accounts connected to a profile" },
           { name: "Get Publish Options", value: "getPublishOptions", action: "Get the publish options of an account", description: "What the posting screen must show (TikTok privacy levels, Pinterest boards)" },
         ],
       },
@@ -152,9 +152,11 @@ export class ApiWings implements INodeType {
         displayOptions: { show: { resource: ["profile"], operation: ["create"] } },
       },
       {
-        displayName: "External ID", name: "externalId", type: "string", default: "",
-        description: "Your own ID for this customer (optional), to find the profile later",
+        displayName: "Additional Fields", name: "profileFields", type: "collection", placeholder: "Add Field", default: {},
         displayOptions: { show: { resource: ["profile"], operation: ["create"] } },
+        options: [
+          { displayName: "External ID", name: "externalId", type: "string", default: "", description: "Your own ID for this customer, to find the profile later" },
+        ],
       },
       idField("profileIdValue", "Profile ID", "profile", ["get", "delete"]),
       ...listFields("profile"),
@@ -171,9 +173,11 @@ export class ApiWings implements INodeType {
         displayOptions: { show: { resource: ["connect"], operation: ["create"] } },
       },
       {
-        displayName: "Redirect URL", name: "redirectUrl", type: "string", default: "",
-        description: "Where the page sends the person when they finish (optional)",
+        displayName: "Additional Fields", name: "connectFields", type: "collection", placeholder: "Add Field", default: {},
         displayOptions: { show: { resource: ["connect"], operation: ["create"] } },
+        options: [
+          { displayName: "Redirect URL", name: "redirectUrl", type: "string", default: "", description: "Where the page sends the person when they finish" },
+        ],
       },
 
       // ---- Media
@@ -260,7 +264,7 @@ async function run(this: IExecuteFunctions, resource: string, operation: string,
     if (operation === "create" || operation === "validate") {
       const fields = p("postFields", {}) as IDataObject;
       const targets = ((p("targets", {}) as IDataObject).target ?? []) as { platform: string; accountId?: string; options?: string }[];
-      const body = buildPostBody({
+      const body = buildPostBody(this.getNode(), {
         profileId: p("profileId") as string,
         content: p("content") as string,
         targets,
@@ -287,7 +291,7 @@ async function run(this: IExecuteFunctions, resource: string, operation: string,
   }
   if (resource === "profile") {
     if (operation === "create") {
-      const externalId = p("externalId", "") as string;
+      const externalId = ((p("profileFields", {}) as IDataObject).externalId as string) || "";
       return apiRequest.call(this, "POST", "/v1/profiles", { name: p("name"), ...(externalId ? { external_id: externalId } : {}) } as IDataObject);
     }
     if (operation === "get") return apiRequest.call(this, "GET", `/v1/profiles/${enc(p("profileIdValue") as string)}`);
@@ -295,7 +299,7 @@ async function run(this: IExecuteFunctions, resource: string, operation: string,
     if (operation === "getAll") return list.call(this, "/v1/profiles", i);
   }
   if (resource === "connect" && operation === "create") {
-    const redirectUrl = p("redirectUrl", "") as string;
+    const redirectUrl = ((p("connectFields", {}) as IDataObject).redirectUrl as string) || "";
     return apiRequest.call(this, "POST", `/v1/profiles/${enc(p("profileId") as string)}/connect/${enc(p("platform") as string)}`, redirectUrl ? { redirect_url: redirectUrl } : {});
   }
   if (resource === "media" && operation === "upload") {

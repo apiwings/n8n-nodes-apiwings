@@ -3,10 +3,11 @@ const { test } = require("node:test");
 const assert = require("node:assert/strict");
 const { createHmac } = require("node:crypto");
 const { buildPostBody, splitList, verifySignature } = require("../dist/nodes/ApiWings/GenericFunctions.js");
+const NODE = { id: "1", name: "APIWings", type: "n8n-nodes-apiwings.apiWings", typeVersion: 1, position: [0, 0], parameters: {} };
 
 test("buildPostBody maps the node fields to POST /v1/posts", () => {
   assert.deepEqual(
-    buildPostBody({
+    buildPostBody(NODE, {
       profileId: "p1",
       content: "Hello",
       targets: [{ platform: "instagram", accountId: "a1", options: "{}" }, { platform: "tiktok", options: '{"privacy_level":"SELF_ONLY"}' }],
@@ -26,8 +27,8 @@ test("buildPostBody maps the node fields to POST /v1/posts", () => {
 });
 
 test("buildPostBody refuses no networks and bad JSON options", () => {
-  assert.throws(() => buildPostBody({ profileId: "p", content: "x", targets: [], idempotencyKey: "k" }), /at least one network/);
-  assert.throws(() => buildPostBody({ profileId: "p", content: "x", targets: [{ platform: "x", options: "{nope" }], idempotencyKey: "k" }), /not valid JSON/);
+  assert.throws(() => buildPostBody(NODE, { profileId: "p", content: "x", targets: [], idempotencyKey: "k" }), /at least one network/);
+  assert.throws(() => buildPostBody(NODE, { profileId: "p", content: "x", targets: [{ platform: "x", options: "{nope" }], idempotencyKey: "k" }), /not valid JSON/);
 });
 
 test("splitList drops blanks", () => {

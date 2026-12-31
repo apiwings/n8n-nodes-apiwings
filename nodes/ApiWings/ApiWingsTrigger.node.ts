@@ -1,5 +1,7 @@
 import {
+  NodeApiError,
   NodeConnectionTypes,
+  type JsonObject,
   type IDataObject,
   type IHookFunctions,
   type INodeType,
@@ -18,7 +20,7 @@ export class ApiWingsTrigger implements INodeType {
   description: INodeTypeDescription = {
     displayName: "APIWings Trigger",
     name: "apiWingsTrigger",
-    icon: "file:apiwings.svg",
+    icon: { light: "file:apiwings.svg", dark: "file:apiwings.svg" },
     group: ["trigger"],
     version: 1,
     subtitle: '={{$parameter["events"].join(", ")}}',
@@ -76,8 +78,11 @@ export class ApiWingsTrigger implements INodeType {
         if (data.webhookId) {
           try {
             await apiRequest.call(this, "DELETE", `/v1/webhooks/${encodeURIComponent(String(data.webhookId))}`);
-          } catch {
-            // Already gone in APIWings: nothing left to delete
+          } catch (error) {
+            // Already gone in APIWings (404): nothing left to delete. Anything else must surface.
+            const e = error as { httpCode?: string | number; statusCode?: number; response?: { status?: number } };
+            const status = String(e.httpCode ?? e.statusCode ?? e.response?.status ?? "");
+            if (status !== "404") throw new NodeApiError(this.getNode(), error as JsonObject);
           }
         }
         delete data.webhookId;
